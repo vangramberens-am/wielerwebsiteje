@@ -320,17 +320,42 @@ function animateCount(el, end, opts = {}) {
 
 /* ---------- Connection-status banner ---------- */
 
+function diagnoseConnection() {
+  const reasons = [];
+  if (typeof window.SUPABASE_URL === "undefined") {
+    reasons.push("config.js niet geladen (404 — buildCommand niet gerund?)");
+  } else {
+    if (!window.SUPABASE_URL) reasons.push("SUPABASE_URL is leeg in config.js");
+    if (!window.SUPABASE_KEY) reasons.push("SUPABASE_KEY is leeg in config.js");
+  }
+  if (typeof supabase === "undefined" || !supabase.createClient) {
+    reasons.push("Supabase JS library niet geladen (CDN geblokkeerd?)");
+  }
+  if (window.Store && window.Store.isRemote !== true) {
+    if (reasons.length === 0) {
+      reasons.push("Store werd niet door db.js overschreven (script load order?)");
+    }
+  }
+  return reasons;
+}
+
 function showConnectionBanner() {
   if (document.getElementById("connection-banner")) return;
+  const reasons = diagnoseConnection();
+  const list = reasons.map(r => `<li>${r}</li>`).join("");
   const b = document.createElement("div");
   b.id = "connection-banner";
   b.innerHTML = `
-    <strong>⚠️ Niet verbonden met Supabase.</strong>
-    Wijzigingen worden NIET opgeslagen. Check
-    <code>config.js</code> (lokaal) of de Vercel env vars
-    (<code>SUPABASE_URL</code>, <code>SUPABASE_SERVICE_ROLE_KEY</code>) en
-    redeploy.`;
+    <div><strong>⚠️ Niet verbonden met Supabase — wijzigingen worden NIET opgeslagen.</strong></div>
+    <ul style="margin:.4rem 0 .2rem; padding-left:1.4rem; text-align:left; max-width:760px; margin-left:auto; margin-right:auto;">
+      ${list}
+    </ul>
+    <div style="font-size:.82rem; opacity:.85;">
+      Vercel: <code>Settings → Environment Variables</code> + <code>Deployments → ... → Redeploy</code>.
+      Open <code>console</code> (F12) voor meer detail.
+    </div>`;
   document.body.prepend(b);
+  console.error("[connection]", reasons);
 }
 
 /* ---------- Bootstrap ---------- */

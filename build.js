@@ -25,6 +25,12 @@ if (!url || !key) {
 const out = `// Auto-gegenereerd door build.js bij Vercel deploy. NIET committen.
 window.SUPABASE_URL = ${JSON.stringify(url)};
 window.SUPABASE_KEY = ${JSON.stringify(key)};
+window.__buildInfo = {
+  builtAt: ${JSON.stringify(new Date().toISOString())},
+  urlSet:  ${JSON.stringify(Boolean(url))},
+  keyLen:  ${JSON.stringify(key.length)},
+};
+console.log("[config.js]", window.__buildInfo);
 `;
 
 fs.writeFileSync("config.js", out);
