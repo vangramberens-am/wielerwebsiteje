@@ -1,42 +1,28 @@
 /* ============================================
-   De Bike Sletten - Shared data layer & UI helpers
+   De Bike Sletten - Shared UI helpers + Store stub
+
+   De échte Store staat in db.js (Supabase). Dit bestand
+   definieert een fallback-stub die WEIGERT te schrijven
+   zodat we nooit per ongeluk in localStorage belanden.
+
+   Schema (mapt 1-op-1 op de Supabase tabellen):
+     member { id, createdAt, name, role, category, photo, bio }
+     ride   { id, createdAt, date, name, distance, durationMin,
+              cafe, participants[], photos[], notes }
    ============================================ */
 
-const STORAGE_KEYS = {
-  members: "fietsclub.members.v1",
-  rides:   "fietsclub.rides.v1",
-};
-
-/* ---------- Storage helpers ---------- */
-
-function load(key, fallback = []) {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : fallback;
-  } catch (e) {
-    console.error("Kon niet laden:", key, e);
-    return fallback;
-  }
-}
-
-function save(key, value) {
-  localStorage.setItem(key, JSON.stringify(value));
-}
+/* ---------- One-time cleanup van legacy localStorage ----------
+   Oude versies sloegen mock data en eigen ritten in localStorage op.
+   Wis dat hier definitief — Supabase is nu de waarheid.            */
+try {
+  localStorage.removeItem("fietsclub.members.v1");
+  localStorage.removeItem("fietsclub.rides.v1");
+  localStorage.removeItem("fietsclub.seeded.v1");
+} catch (_) {}
 
 function uid() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 }
-
-/* ---------- Public data API ----------
- * Schema (mapt straks 1-op-1 op Supabase tabellen):
- *   member { id, createdAt, name, role, category, photo, bio }
- *   ride   { id, createdAt, date, name, distance, durationMin,
- *            cafe, participants[], photos[], notes }
- *
- *  - `id` en `createdAt` zijn IMMUTABLE — worden bij update genegeerd
- *    zodat ze als primary key / audit-kolom kunnen dienen in Supabase.
- *  - Alle andere velden zijn vrij bewerkbaar.
- */
 
 const IMMUTABLE_FIELDS = ["id", "createdAt"];
 
@@ -46,71 +32,33 @@ function stripImmutable(patch) {
   return out;
 }
 
+/* ---------- Stub Store ----------
+   db.js overschrijft `window.Store` met een Supabase-versie.
+   Als db.js niet kan laden (geen config.js / geen netwerk),
+   blijft DEZE stub staan: lezen geeft lege arrays, schrijven
+   gooit een error met duidelijke uitleg.                         */
+
 const Store = {
-  getMembers() { return load(STORAGE_KEYS.members); },
-  getRides()   { return load(STORAGE_KEYS.rides); },
-
-  getMember(id) { return this.getMembers().find(m => m.id === id) || null; },
-  getRide(id)   { return this.getRides().find(r => r.id === id) || null; },
-
-  saveMembers(list) { save(STORAGE_KEYS.members, list); },
-  saveRides(list)   { save(STORAGE_KEYS.rides, list); },
-
-  addMember(member) {
-    const list = this.getMembers();
-    const record = { id: uid(), createdAt: new Date().toISOString(), ...stripImmutable(member) };
-    list.push(record);
-    this.saveMembers(list);
-    return record;
+  isRemote: false,
+  _notReady() {
+    const msg = "❌ Niet verbonden met Supabase. Check config.js (lokaal) of de Vercel env vars (online).";
+    console.error(msg);
+    if (typeof toast === "function") toast(msg);
+    throw new Error("Supabase not configured");
   },
-
-  updateMember(id, patch) {
-    const list = this.getMembers();
-    const idx = list.findIndex(m => m.id === id);
-    if (idx < 0) return null;
-    list[idx] = { ...list[idx], ...stripImmutable(patch) };
-    this.saveMembers(list);
-    return list[idx];
-  },
-
-  removeMember(id) {
-    this.saveMembers(this.getMembers().filter(m => m.id !== id));
-  },
-
-  addRide(ride) {
-    const list = this.getRides();
-    const record = { id: uid(), createdAt: new Date().toISOString(), ...stripImmutable(ride) };
-    list.push(record);
-    this.saveRides(list);
-    return record;
-  },
-
-  updateRide(id, patch) {
-    const list = this.getRides();
-    const idx = list.findIndex(r => r.id === id);
-    if (idx < 0) return null;
-    list[idx] = { ...list[idx], ...stripImmutable(patch) };
-    this.saveRides(list);
-    return list[idx];
-  },
-
-  removeRide(id) {
-    this.saveRides(this.getRides().filter(r => r.id !== id));
-  },
-
-  resetAll() {
-    localStorage.removeItem(STORAGE_KEYS.members);
-    localStorage.removeItem(STORAGE_KEYS.rides);
-    // ruim ook eventuele oude seed-vlag op
-    localStorage.removeItem("fietsclub.seeded.v1");
-  },
+  async init() { /* no-op fallback */ },
+  getMembers() { return []; },
+  getRides()   { return []; },
+  getMember()  { return null; },
+  getRide()    { return null; },
+  async addMember()    { this._notReady(); },
+  async updateMember() { this._notReady(); },
+  async removeMember() { this._notReady(); },
+  async addRide()      { this._notReady(); },
+  async updateRide()   { this._notReady(); },
+  async removeRide()   { this._notReady(); },
+  async resetAll()     { this._notReady(); },
 };
-
-/* ---------- Seed data ----------
- * Geen mockup-data meer. Site start leeg en wordt gevuld
- * door de gebruiker via de "+ Lid toevoegen" en
- * "+ Rit toevoegen" knoppen.
- */
 
 /* ---------- Stats helpers ---------- */
 
@@ -370,8 +318,30 @@ function animateCount(el, end, opts = {}) {
   requestAnimationFrame(tick);
 }
 
+/* ---------- Connection-status banner ---------- */
+
+function showConnectionBanner() {
+  if (document.getElementById("connection-banner")) return;
+  const b = document.createElement("div");
+  b.id = "connection-banner";
+  b.innerHTML = `
+    <strong>⚠️ Niet verbonden met Supabase.</strong>
+    Wijzigingen worden NIET opgeslagen. Check
+    <code>config.js</code> (lokaal) of de Vercel env vars
+    (<code>SUPABASE_URL</code>, <code>SUPABASE_SERVICE_ROLE_KEY</code>) en
+    redeploy.`;
+  document.body.prepend(b);
+}
+
 /* ---------- Bootstrap ---------- */
 
 document.addEventListener("DOMContentLoaded", () => {
   initNav();
+  // db.js laadt na app.js. Geef het een tick om window.Store
+  // te overschrijven, en check daarna of de Supabase-versie er staat.
+  setTimeout(() => {
+    if (!window.Store || window.Store.isRemote !== true) {
+      showConnectionBanner();
+    }
+  }, 0);
 });

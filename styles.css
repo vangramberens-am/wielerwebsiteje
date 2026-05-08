@@ -863,6 +863,28 @@ body.modal-open { overflow: hidden; }
 .btn-icon.danger:hover { background: rgba(13,110,253,.08); color: var(--color-primary); border-color: var(--color-primary); }
 
 /* ============================================
+   Connection-status banner
+   ============================================ */
+
+#connection-banner {
+  position: sticky;
+  top: 0;
+  z-index: 150;
+  background: #b8232f;
+  color: white;
+  padding: 0.75rem 1.25rem;
+  text-align: center;
+  font-size: 0.92rem;
+  box-shadow: 0 2px 6px rgba(0,0,0,.15);
+}
+#connection-banner code {
+  background: rgba(255,255,255,.18);
+  padding: 0.05rem 0.35rem;
+  border-radius: 4px;
+  font-size: 0.85em;
+}
+
+/* ============================================
    Toast / notification
    ============================================ */
 
