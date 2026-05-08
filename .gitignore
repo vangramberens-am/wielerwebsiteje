@@ -10,6 +10,9 @@ Thumbs.db
 .env
 .env.local
 
+# Generated at Vercel build time; nooit committen (bevat de Supabase key)
+config.js
+
 # Node (voor later)
 node_modules/
 dist/

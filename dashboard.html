@@ -87,9 +87,14 @@
     </div>
   </footer>
 
+  <script src="config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="app.js"></script>
+  <script src="db.js"></script>
   <script>
-    document.addEventListener("DOMContentLoaded", () => {
+    document.addEventListener("DOMContentLoaded", async () => {
+      try { if (Store.isRemote) await Store.init(); }
+      catch (e) { console.error(e); toast("Kon data niet laden uit Supabase"); }
       const COLORS = {
         primary: "#0d6efd",
         accent: "#14b8a6",
@@ -212,10 +217,15 @@
         });
       }
 
-      document.getElementById("reset-btn").addEventListener("click", () => {
+      document.getElementById("reset-btn").addEventListener("click", async () => {
         if (confirm("Alle leden en ritten wissen? Dit kan niet ongedaan worden gemaakt.")) {
-          Store.resetAll();
-          location.reload();
+          try {
+            await Store.resetAll();
+            location.reload();
+          } catch (e) {
+            console.error(e);
+            toast("Kon niet wissen");
+          }
         }
       });
 

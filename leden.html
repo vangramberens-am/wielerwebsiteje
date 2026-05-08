@@ -112,9 +112,14 @@
     </div>
   </footer>
 
+  <script src="config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="app.js"></script>
+  <script src="db.js"></script>
   <script>
-    document.addEventListener("DOMContentLoaded", () => {
+    document.addEventListener("DOMContentLoaded", async () => {
+      try { if (Store.isRemote) await Store.init(); }
+      catch (e) { console.error(e); toast("Kon data niet laden uit Supabase"); }
       let activeFilter = "all";
       let editingId = null;
       let stagedPhoto = ""; // dataURL OR url string
@@ -247,15 +252,19 @@
           btn.addEventListener("click", () => startEdit(btn.dataset.edit));
         });
         els.grid.querySelectorAll("[data-remove]").forEach(btn => {
-          btn.addEventListener("click", () => {
-            if (confirm("Lid verwijderen?")) {
-              Store.removeMember(btn.dataset.remove);
+          btn.addEventListener("click", async () => {
+            if (!confirm("Lid verwijderen?")) return;
+            try {
+              await Store.removeMember(btn.dataset.remove);
               if (editingId === btn.dataset.remove) {
                 Modal.close(els.modal);
                 resetForm();
               }
               render();
               toast("Lid verwijderd", "success");
+            } catch (e) {
+              console.error(e);
+              toast("Verwijderen mislukt");
             }
           });
         });
@@ -297,7 +306,7 @@
 
       els.addBtn.addEventListener("click", openAdd);
 
-      els.form.addEventListener("submit", (e) => {
+      els.form.addEventListener("submit", async (e) => {
         e.preventDefault();
         const payload = {
           name:     els.name.value.trim(),
@@ -307,12 +316,16 @@
           bio:      els.bio.value.trim(),
         };
         if (!payload.name) return;
+        const submitBtn = els.submit;
+        const originalText = submitBtn.textContent;
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Bezig...";
         try {
           if (editingId) {
-            Store.updateMember(editingId, payload);
+            await Store.updateMember(editingId, payload);
             toast("Wijzigingen opgeslagen!", "success");
           } else {
-            Store.addMember(payload);
+            await Store.addMember(payload);
             toast("Lid toegevoegd!", "success");
           }
           Modal.close(els.modal);
@@ -322,9 +335,12 @@
           if (err && err.name === "QuotaExceededError") {
             toast("Opslag vol — gebruik kleinere foto's");
           } else {
-            toast("Opslaan mislukt");
+            toast("Opslaan mislukt: " + (err?.message || "onbekende fout"));
           }
           console.error(err);
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = originalText;
         }
       });
 

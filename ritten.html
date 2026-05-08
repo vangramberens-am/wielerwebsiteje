@@ -138,9 +138,14 @@
     </div>
   </footer>
 
+  <script src="config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="app.js"></script>
+  <script src="db.js"></script>
   <script>
-    document.addEventListener("DOMContentLoaded", () => {
+    document.addEventListener("DOMContentLoaded", async () => {
+      try { if (Store.isRemote) await Store.init(); }
+      catch (e) { console.error(e); toast("Kon data niet laden uit Supabase"); }
       // ---------- State ----------
       let editingId = null;
       let stagedPhotos = []; // dataURL strings — current value of the form's photos field
@@ -309,15 +314,19 @@
           btn.addEventListener("click", () => startEdit(btn.dataset.edit));
         });
         els.body.querySelectorAll("[data-remove]").forEach(btn => {
-          btn.addEventListener("click", () => {
-            if (confirm("Deze rit verwijderen?")) {
-              Store.removeRide(btn.dataset.remove);
+          btn.addEventListener("click", async () => {
+            if (!confirm("Deze rit verwijderen?")) return;
+            try {
+              await Store.removeRide(btn.dataset.remove);
               if (editingId === btn.dataset.remove) {
                 Modal.close(els.modal);
                 resetForm();
               }
               renderAll();
               toast("Rit verwijderd", "success");
+            } catch (e) {
+              console.error(e);
+              toast("Verwijderen mislukt");
             }
           });
         });
@@ -344,7 +353,7 @@
 
       els.addBtn.addEventListener("click", openAdd);
 
-      els.form.addEventListener("submit", (e) => {
+      els.form.addEventListener("submit", async (e) => {
         e.preventDefault();
         const participants = Array.from(document.querySelectorAll("input[name=participants]:checked")).map(i => i.value);
         const payload = {
@@ -357,12 +366,16 @@
           photos:      [...stagedPhotos],
           notes:       els.notes.value.trim(),
         };
+        const submitBtn = els.submit;
+        const originalText = submitBtn.textContent;
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Bezig...";
         try {
           if (editingId) {
-            Store.updateRide(editingId, payload);
+            await Store.updateRide(editingId, payload);
             toast("Wijzigingen opgeslagen!", "success");
           } else {
-            Store.addRide(payload);
+            await Store.addRide(payload);
             toast("Rit opgeslagen!", "success");
           }
           Modal.close(els.modal);
@@ -372,9 +385,12 @@
           if (err && err.name === "QuotaExceededError") {
             toast("Opslag vol — verwijder een rit of foto's");
           } else {
-            toast("Opslaan mislukt");
+            toast("Opslaan mislukt: " + (err?.message || "onbekende fout"));
           }
           console.error(err);
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = originalText;
         }
       });
 
