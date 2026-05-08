@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>De Bike Sletten — Samen rijden, samen vieren</title>
+  <meta name="description" content="De website van onze fietsclub. Hou onze ritten, leden en statistieken bij." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="nav">
+      <a class="brand" href="index.html">
+        <span class="brand-mark">🚴</span>
+        <span>De Bike Sletten</span>
+      </a>
+      <button class="nav-toggle" aria-label="Menu">☰</button>
+      <ul class="nav-links">
+        <li><a href="index.html" class="active">Home</a></li>
+        <li><a href="ritten.html">Ritten</a></li>
+        <li><a href="leden.html">Leden</a></li>
+        <li><a href="dashboard.html">Dashboard</a></li>
+      </ul>
+    </div>
+  </header>
+
+  <section class="hero">
+    <h1>Samen rijden,<br>samen vieren.</h1>
+    <p class="tagline">
+      Wij zijn een groep vrienden die houden van fietsen — en van een goeie pint achteraf.
+      Hou hier onze ritten, leden en statistieken bij. Strava is leuk, een trappist is leuker.
+    </p>
+    <div class="hero-actions">
+      <a href="ritten.html" class="btn btn-primary">Bekijk onze ritten</a>
+      <a href="leden.html" class="btn btn-outline">Word lid</a>
+    </div>
+  </section>
+
+  <section>
+    <div class="container">
+      <h2 class="section-title">In cijfers</h2>
+      <p class="section-subtitle">Hoeveel kilometers, hoeveel uren in 't zadel, hoeveel pintjes na de rit.</p>
+
+      <div class="stats-grid" id="home-stats">
+        <div class="stat-card">
+          <div class="stat-icon">👥</div>
+          <div class="stat-value" data-stat="members">0</div>
+          <div class="stat-label">Leden</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🚴</div>
+          <div class="stat-value" data-stat="rides">0</div>
+          <div class="stat-label">Ritten</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">📏</div>
+          <div class="stat-value" data-stat="km">0</div>
+          <div class="stat-label">Kilometers</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🍺</div>
+          <div class="stat-value" data-stat="cafe">€ 0</div>
+          <div class="stat-label">Aan de toog</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section-alt">
+    <div class="container">
+      <h2 class="section-title">Wie zijn wij?</h2>
+      <p class="section-subtitle">
+        Een eerlijke groep wielertoeristen. We rijden om te rijden — en om elkaar bezig te zien.
+      </p>
+
+      <div class="pillars">
+        <div class="pillar">
+          <span class="pillar-icon">🤝</span>
+          <h3>Samen rijden</h3>
+          <p>Niemand laten staan. We vertrekken samen en komen samen aan.</p>
+        </div>
+        <div class="pillar">
+          <span class="pillar-icon">🍻</span>
+          <h3>Samen pinten</h3>
+          <p>Geen rit zonder café-stop. De toogrekening hoort erbij.</p>
+        </div>
+        <div class="pillar">
+          <span class="pillar-icon">🔧</span>
+          <h3>Samen sleutelen</h3>
+          <p>Lekke band? Knarsende ketting? Iemand uit de groep helpt altijd.</p>
+        </div>
+        <div class="pillar">
+          <span class="pillar-icon">🎉</span>
+          <h3>Samen vieren</h3>
+          <p>Verjaardagen, eindrit van het seizoen, alles is een excuus.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="container">
+      <h2 class="section-title">Recente ritten</h2>
+      <p class="section-subtitle">Onze laatste uitstappen — van klimrit tot herstelritje.</p>
+
+      <div class="table-wrap" id="recent-rides-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Datum</th>
+              <th>Rit</th>
+              <th>Afstand</th>
+              <th>Duur</th>
+              <th>Renners</th>
+            </tr>
+          </thead>
+          <tbody id="recent-rides"></tbody>
+        </table>
+      </div>
+
+      <div style="text-align:center; margin-top: 1.5rem;">
+        <a href="ritten.html" class="btn btn-ghost">Alle ritten bekijken →</a>
+      </div>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>De Bike Sletten — gemaakt voor en door de vrienden. <a href="dashboard.html">Bekijk de stats</a>.</p>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const members = Store.getMembers();
+      const rides = Store.getRides();
+      const t = Stats.totals(rides);
+
+      const setStat = (key, value, opts) => {
+        const el = document.querySelector(`[data-stat="${key}"]`);
+        if (el) animateCount(el, value, opts);
+      };
+      setStat("members", members.length);
+      setStat("rides", rides.length);
+      setStat("km", t.km, { decimals: 0 });
+      setStat("cafe", t.cafe, { prefix: "€ ", decimals: 0 });
+
+      // Recent rides
+      const tbody = document.getElementById("recent-rides");
+      const recent = [...rides].sort((a,b) => b.date.localeCompare(a.date)).slice(0, 5);
+      const memberById = Object.fromEntries(members.map(m => [m.id, m.name]));
+      if (recent.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="empty-state">Nog geen ritten geregistreerd. Voeg er een toe op de <a href="ritten.html">Ritten</a>-pagina.</td></tr>`;
+      } else {
+        tbody.innerHTML = recent.map(r => `
+          <tr>
+            <td>${fmt.date(r.date)}</td>
+            <td><strong>${r.name}</strong></td>
+            <td class="num">${fmt.km(r.distance)}</td>
+            <td class="num">${fmt.duration(r.durationMin)}</td>
+            <td>${(r.participants||[]).map(id => memberById[id]||"?").join(", ")}</td>
+          </tr>
+        `).join("");
+      }
+    });
+  </script>
+</body>
+</html>

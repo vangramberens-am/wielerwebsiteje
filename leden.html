@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Leden — De Bike Sletten</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="nav">
+      <a class="brand" href="index.html"><span class="brand-mark">🚴</span><span>De Bike Sletten</span></a>
+      <button class="nav-toggle" aria-label="Menu">☰</button>
+      <ul class="nav-links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="ritten.html">Ritten</a></li>
+        <li><a href="leden.html" class="active">Leden</a></li>
+        <li><a href="dashboard.html">Dashboard</a></li>
+      </ul>
+    </div>
+  </header>
+
+  <section class="page-header">
+    <h1>Het peloton</h1>
+    <p>De vriendengroep, met hun rol en categorie. Categorie A = snel, B = sportief, C = recreatief.</p>
+  </section>
+
+  <section>
+    <div class="container">
+      <div class="section-head">
+        <h2>Onze leden</h2>
+        <div style="display:flex; gap:.5rem; flex-wrap:wrap; align-items:center;">
+          <div style="display:flex; gap:.4rem; flex-wrap:wrap;" id="filter-bar">
+            <button class="btn btn-sm btn-primary" data-filter="all">Alle</button>
+            <button class="btn btn-sm btn-ghost" data-filter="A">A</button>
+            <button class="btn btn-sm btn-ghost" data-filter="B">B</button>
+            <button class="btn btn-sm btn-ghost" data-filter="C">C</button>
+          </div>
+          <button type="button" class="btn btn-primary" id="btn-add-member">+ Lid toevoegen</button>
+        </div>
+      </div>
+
+      <div class="member-grid" id="member-grid"></div>
+    </div>
+  </section>
+
+  <!-- ============================================
+       Modal: lid toevoegen / bewerken
+       ============================================ -->
+  <div class="modal-backdrop" id="member-modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal" id="form-card">
+      <div class="modal-header">
+        <h3 id="form-title">Lid toevoegen</h3>
+        <button type="button" class="modal-close" data-modal-close aria-label="Sluiten">×</button>
+      </div>
+
+      <form id="member-form">
+        <div class="modal-body">
+          <div class="form-meta" id="form-meta" style="display:none;">
+            <span><strong>ID:</strong> <span id="form-id">—</span></span>
+            <span><strong>Aangemaakt:</strong> <span id="form-created">—</span></span>
+            <span style="opacity:.7;">↳ niet bewerkbaar (Supabase primary key)</span>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="m-name">Naam</label>
+              <input type="text" id="m-name" placeholder="Voornaam Naam" required data-autofocus />
+            </div>
+            <div class="form-group">
+              <label for="m-role">Rol</label>
+              <input type="text" id="m-role" placeholder="bv. Voorzitter, Lid, Wegkapitein" />
+            </div>
+            <div class="form-group">
+              <label for="m-category">Categorie</label>
+              <select id="m-category">
+                <option value="A">A — Snel</option>
+                <option value="B" selected>B — Sportief</option>
+                <option value="C">C — Recreatief</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="m-photo-url">Foto-URL (optioneel)</label>
+              <input type="url" id="m-photo-url" placeholder="https://..." />
+            </div>
+            <div class="form-group full">
+              <label for="m-photo-file">Of upload een profielfoto</label>
+              <input type="file" id="m-photo-file" accept="image/*" />
+              <div class="photo-preview-grid" id="m-photo-preview"></div>
+            </div>
+            <div class="form-group full">
+              <label for="m-bio">Bio</label>
+              <textarea id="m-bio" placeholder="Wie ben je? Sterk in de bergen? Sterk aan de toog?"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-modal-close>Annuleren</button>
+          <button type="submit" class="btn btn-primary" id="form-submit">Lid opslaan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>De Bike Sletten — <a href="dashboard.html">stats bekijken</a></p>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      let activeFilter = "all";
+      let editingId = null;
+      let stagedPhoto = ""; // dataURL OR url string
+
+      const els = {
+        modal:       document.getElementById("member-modal"),
+        title:       document.getElementById("form-title"),
+        meta:        document.getElementById("form-meta"),
+        metaId:      document.getElementById("form-id"),
+        metaCreated: document.getElementById("form-created"),
+        form:        document.getElementById("member-form"),
+        submit:      document.getElementById("form-submit"),
+        name:        document.getElementById("m-name"),
+        role:        document.getElementById("m-role"),
+        category:    document.getElementById("m-category"),
+        photoUrl:    document.getElementById("m-photo-url"),
+        photoFile:   document.getElementById("m-photo-file"),
+        photoPrev:   document.getElementById("m-photo-preview"),
+        bio:         document.getElementById("m-bio"),
+        grid:        document.getElementById("member-grid"),
+        addBtn:      document.getElementById("btn-add-member"),
+      };
+
+      function initials(name) {
+        return (name || "").split(/\s+/).map(p => p[0]).slice(0,2).join("").toUpperCase() || "?";
+      }
+
+      function renderPhotoPreview() {
+        if (!stagedPhoto) {
+          els.photoPrev.innerHTML = `<span class="photo-empty">Nog geen foto.</span>`;
+          return;
+        }
+        els.photoPrev.innerHTML = `
+          <div class="photo-preview" style="background-image:url('${stagedPhoto}')">
+            <button type="button" class="photo-remove" id="photo-remove-btn" aria-label="Verwijder foto">×</button>
+          </div>
+        `;
+        document.getElementById("photo-remove-btn").addEventListener("click", () => {
+          stagedPhoto = "";
+          els.photoUrl.value = "";
+          renderPhotoPreview();
+        });
+      }
+
+      function resetForm() {
+        editingId = null;
+        stagedPhoto = "";
+        els.form.reset();
+        els.category.value = "B";
+        els.title.textContent = "Lid toevoegen";
+        els.meta.style.display = "none";
+        els.submit.textContent = "Lid opslaan";
+        renderPhotoPreview();
+      }
+
+      function openAdd() {
+        resetForm();
+        Modal.open(els.modal);
+      }
+
+      function startEdit(id) {
+        const m = Store.getMember(id);
+        if (!m) return;
+        editingId = m.id;
+        stagedPhoto = m.photo || "";
+
+        els.name.value = m.name || "";
+        els.role.value = m.role || "";
+        els.category.value = m.category || "B";
+        els.bio.value = m.bio || "";
+
+        // If existing photo is a URL (not a data URL), fill the URL field
+        if (stagedPhoto && !stagedPhoto.startsWith("data:")) {
+          els.photoUrl.value = stagedPhoto;
+        } else {
+          els.photoUrl.value = "";
+        }
+        renderPhotoPreview();
+
+        els.title.textContent = "Lid bewerken";
+        els.metaId.textContent = m.id;
+        els.metaCreated.textContent = m.createdAt ? fmt.date(m.createdAt) : "—";
+        els.meta.style.display = "flex";
+        els.submit.textContent = "Wijzigingen opslaan";
+
+        Modal.open(els.modal);
+      }
+
+      function render() {
+        const stats = Stats.perMember();
+        const members = Store.getMembers().filter(m => activeFilter === "all" || m.category === activeFilter);
+
+        if (members.length === 0) {
+          els.grid.innerHTML = `<div class="empty-state" style="grid-column: 1/-1;">Geen leden in deze categorie.</div>`;
+          return;
+        }
+
+        els.grid.innerHTML = members.map(m => {
+          const s = stats[m.id] || { rides: 0, km: 0 };
+          const photoStyle = m.photo ? `style="background-image:url('${m.photo}'); font-size:0;"` : "";
+          return `
+            <article class="member-card">
+              <div class="member-photo" ${photoStyle} data-photo="${m.id}">${m.photo ? "" : initials(m.name)}</div>
+              <div class="member-body">
+                <span class="badge badge-${m.category}">Cat. ${m.category}</span>
+                <h3 style="margin-top:.5rem;">${m.name}</h3>
+                <div class="member-role">${m.role || "Lid"}</div>
+                <div class="member-bio">${m.bio || "Geen bio toegevoegd."}</div>
+                <div class="member-card-footer">
+                  <small style="color:var(--color-muted)">
+                    <strong>${s.rides}</strong> ritten · <strong>${fmt.km(s.km)}</strong>
+                  </small>
+                  <div class="row-actions">
+                    <button class="btn-icon" data-edit="${m.id}" title="Bewerken">✎</button>
+                    <button class="btn-icon danger" data-remove="${m.id}" title="Verwijderen">✕</button>
+                  </div>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join("");
+
+        els.grid.querySelectorAll("[data-photo]").forEach(el => {
+          el.addEventListener("click", () => {
+            const m = Store.getMember(el.dataset.photo);
+            if (m && m.photo) openLightbox([m.photo]);
+          });
+        });
+        els.grid.querySelectorAll("[data-edit]").forEach(btn => {
+          btn.addEventListener("click", () => startEdit(btn.dataset.edit));
+        });
+        els.grid.querySelectorAll("[data-remove]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            if (confirm("Lid verwijderen?")) {
+              Store.removeMember(btn.dataset.remove);
+              if (editingId === btn.dataset.remove) {
+                Modal.close(els.modal);
+                resetForm();
+              }
+              render();
+              toast("Lid verwijderd", "success");
+            }
+          });
+        });
+      }
+
+      // ---------- Events ----------
+      document.querySelectorAll("#filter-bar [data-filter]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          activeFilter = btn.dataset.filter;
+          document.querySelectorAll("#filter-bar [data-filter]").forEach(b => {
+            b.classList.remove("btn-primary");
+            b.classList.add("btn-ghost");
+          });
+          btn.classList.remove("btn-ghost");
+          btn.classList.add("btn-primary");
+          render();
+        });
+      });
+
+      els.photoUrl.addEventListener("input", () => {
+        const v = els.photoUrl.value.trim();
+        if (v) { stagedPhoto = v; renderPhotoPreview(); }
+      });
+
+      els.photoFile.addEventListener("change", async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          stagedPhoto = await fileToResizedDataURL(file, 800, 0.85);
+          els.photoUrl.value = ""; // file vervangt URL
+          renderPhotoPreview();
+          toast("Foto klaar", "success");
+        } catch (err) {
+          toast("Foto kon niet verwerkt worden");
+          console.error(err);
+        }
+        e.target.value = "";
+      });
+
+      els.addBtn.addEventListener("click", openAdd);
+
+      els.form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const payload = {
+          name:     els.name.value.trim(),
+          role:     els.role.value.trim() || "Lid",
+          category: els.category.value,
+          photo:    stagedPhoto,
+          bio:      els.bio.value.trim(),
+        };
+        if (!payload.name) return;
+        try {
+          if (editingId) {
+            Store.updateMember(editingId, payload);
+            toast("Wijzigingen opgeslagen!", "success");
+          } else {
+            Store.addMember(payload);
+            toast("Lid toegevoegd!", "success");
+          }
+          Modal.close(els.modal);
+          resetForm();
+          render();
+        } catch (err) {
+          if (err && err.name === "QuotaExceededError") {
+            toast("Opslag vol — gebruik kleinere foto's");
+          } else {
+            toast("Opslaan mislukt");
+          }
+          console.error(err);
+        }
+      });
+
+      // ---------- Boot ----------
+      resetForm();
+      render();
+    });
+  </script>
+</body>
+</html>

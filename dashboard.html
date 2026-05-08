@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard — De Bike Sletten</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="nav">
+      <a class="brand" href="index.html"><span class="brand-mark">🚴</span><span>De Bike Sletten</span></a>
+      <button class="nav-toggle" aria-label="Menu">☰</button>
+      <ul class="nav-links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="ritten.html">Ritten</a></li>
+        <li><a href="leden.html">Leden</a></li>
+        <li><a href="dashboard.html" class="active">Dashboard</a></li>
+      </ul>
+    </div>
+  </header>
+
+  <section class="page-header">
+    <h1>Dashboard</h1>
+    <p>Wie rijdt het meest, het snelst, en — eerlijk is eerlijk — wie zorgt voor de zwaarste toogrekening?</p>
+  </section>
+
+  <section>
+    <div class="container">
+      <div class="stats-grid" style="margin-top:0;">
+        <div class="stat-card"><div class="stat-icon">👥</div><div class="stat-value" data-stat="members">0</div><div class="stat-label">Leden</div></div>
+        <div class="stat-card"><div class="stat-icon">🚴</div><div class="stat-value" data-stat="rides">0</div><div class="stat-label">Ritten</div></div>
+        <div class="stat-card"><div class="stat-icon">📏</div><div class="stat-value" data-stat="km">0</div><div class="stat-label">Kilometers</div></div>
+        <div class="stat-card"><div class="stat-icon">⏱️</div><div class="stat-value" data-stat="hours">0</div><div class="stat-label">Uren</div></div>
+        <div class="stat-card"><div class="stat-icon">⚡</div><div class="stat-value" data-stat="speed">0</div><div class="stat-label">Gem. snelheid</div></div>
+        <div class="stat-card"><div class="stat-icon">🍺</div><div class="stat-value" data-stat="cafe">€0</div><div class="stat-label">Toogrekening</div></div>
+      </div>
+
+      <div class="dashboard-grid" style="margin-top: 2rem;">
+        <div class="dashboard-card col-8">
+          <h3>Kilometers per maand</h3>
+          <div class="chart-wrap"><canvas id="chart-monthly"></canvas></div>
+        </div>
+
+        <div class="dashboard-card col-4">
+          <h3>🏆 Meeste ritten</h3>
+          <ol class="leaderboard" id="lb-rides"></ol>
+        </div>
+
+        <div class="dashboard-card col-6">
+          <h3>📏 Meeste kilometers</h3>
+          <ol class="leaderboard" id="lb-km"></ol>
+        </div>
+
+        <div class="dashboard-card col-6">
+          <h3>⚡ Snelste gemiddelde</h3>
+          <ol class="leaderboard" id="lb-speed"></ol>
+        </div>
+
+        <div class="dashboard-card col-6">
+          <h3>Verdeling per categorie</h3>
+          <div class="chart-wrap"><canvas id="chart-cat"></canvas></div>
+        </div>
+
+        <div class="dashboard-card col-6">
+          <h3>Top 5 ritten (afstand)</h3>
+          <div class="chart-wrap"><canvas id="chart-top"></canvas></div>
+        </div>
+
+        <div class="dashboard-card col-12" style="text-align:center;">
+          <p style="color: var(--color-muted); margin-bottom: 1rem;">
+            <em>Strava is leuk, een trappist is leuker.</em> Reset alle data om opnieuw te beginnen.
+          </p>
+          <button class="btn btn-ghost btn-sm" id="reset-btn">⚠️ Alle data wissen</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>De Bike Sletten — <a href="index.html">naar home</a></p>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const COLORS = {
+        primary: "#0d6efd",
+        accent: "#14b8a6",
+        dark: "#0f1e2d",
+        muted: "#5a6c7e",
+      };
+
+      Chart.defaults.font.family = "Inter, system-ui, sans-serif";
+      Chart.defaults.color = "#444";
+
+      function renderTopStats() {
+        const t = Stats.totals();
+        const set = (k, v, opts={}) => {
+          const el = document.querySelector(`[data-stat="${k}"]`);
+          if (el) animateCount(el, v, opts);
+        };
+        set("members", Store.getMembers().length);
+        set("rides", t.rides);
+        set("km", t.km, { decimals: 0 });
+        set("hours", t.hours, { decimals: 0 });
+        set("speed", t.avgSpeed, { decimals: 1, suffix: " km/u" });
+        set("cafe", t.cafe, { prefix: "€ ", decimals: 0 });
+      }
+
+      function renderLeaderboards() {
+        const stats = Object.values(Stats.perMember()).filter(s => s.rides > 0);
+
+        function fill(elId, items, valueFn) {
+          const el = document.getElementById(elId);
+          if (items.length === 0) {
+            el.innerHTML = `<li><span class="name" style="color:var(--color-muted)">Nog geen data</span></li>`;
+            return;
+          }
+          el.innerHTML = items.slice(0, 5).map((s, i) => `
+            <li>
+              <span class="rank">${i+1}</span>
+              <span class="name">${s.name}</span>
+              <span class="value">${valueFn(s)}</span>
+            </li>
+          `).join("");
+        }
+
+        fill("lb-rides", [...stats].sort((a,b) => b.rides - a.rides), s => s.rides + "×");
+        fill("lb-km",    [...stats].sort((a,b) => b.km - a.km),       s => fmt.km(s.km));
+        fill("lb-speed", [...stats].sort((a,b) => b.avgSpeed - a.avgSpeed), s => fmt.speed(s.avgSpeed));
+      }
+
+      let charts = {};
+      function destroyCharts() { Object.values(charts).forEach(c => c.destroy()); charts = {}; }
+
+      function renderCharts() {
+        destroyCharts();
+
+        // Monthly km
+        const monthly = Stats.perMonth();
+        charts.monthly = new Chart(document.getElementById("chart-monthly"), {
+          type: "bar",
+          data: {
+            labels: monthly.map(m => {
+              const [y, mo] = m.month.split("-");
+              return new Date(y, mo - 1).toLocaleDateString("nl-BE", { month: "short", year: "2-digit" });
+            }),
+            datasets: [{
+              label: "Kilometers",
+              data: monthly.map(m => m.km),
+              backgroundColor: COLORS.primary,
+              borderRadius: 6,
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              y: { beginAtZero: true, ticks: { callback: v => v + " km" } }
+            }
+          }
+        });
+
+        // Category distribution
+        const cats = { A: 0, B: 0, C: 0 };
+        for (const m of Store.getMembers()) cats[m.category] = (cats[m.category] || 0) + 1;
+        charts.cat = new Chart(document.getElementById("chart-cat"), {
+          type: "doughnut",
+          data: {
+            labels: ["A — Snel", "B — Sportief", "C — Recreatief"],
+            datasets: [{
+              data: [cats.A, cats.B, cats.C],
+              backgroundColor: [COLORS.primary, COLORS.accent, "#2d8a4f"],
+              borderWidth: 0,
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: "bottom" } },
+          }
+        });
+
+        // Top 5 rides by distance
+        const top = [...Store.getRides()].sort((a,b) => b.distance - a.distance).slice(0, 5).reverse();
+        charts.top = new Chart(document.getElementById("chart-top"), {
+          type: "bar",
+          data: {
+            labels: top.map(r => r.name.length > 22 ? r.name.slice(0,22) + "…" : r.name),
+            datasets: [{
+              label: "km",
+              data: top.map(r => r.distance),
+              backgroundColor: COLORS.accent,
+              borderRadius: 6,
+            }]
+          },
+          options: {
+            indexAxis: "y",
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { x: { beginAtZero: true, ticks: { callback: v => v + " km" } } }
+          }
+        });
+      }
+
+      document.getElementById("reset-btn").addEventListener("click", () => {
+        if (confirm("Alle leden en ritten wissen? Dit kan niet ongedaan worden gemaakt.")) {
+          Store.resetAll();
+          location.reload();
+        }
+      });
+
+      renderTopStats();
+      renderLeaderboards();
+      renderCharts();
+    });
+  </script>
+</body>
+</html>

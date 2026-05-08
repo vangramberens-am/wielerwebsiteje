@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ritten — De Bike Sletten</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="nav">
+      <a class="brand" href="index.html"><span class="brand-mark">🚴</span><span>De Bike Sletten</span></a>
+      <button class="nav-toggle" aria-label="Menu">☰</button>
+      <ul class="nav-links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="ritten.html" class="active">Ritten</a></li>
+        <li><a href="leden.html">Leden</a></li>
+        <li><a href="dashboard.html">Dashboard</a></li>
+      </ul>
+    </div>
+  </header>
+
+  <section class="page-header">
+    <h1>Onze ritten</h1>
+    <p>Hoe ver we reden, hoelang we erover deden, wie er meereed — en hoeveel het in 't café gekost heeft.</p>
+  </section>
+
+  <section>
+    <div class="container">
+      <div class="stats-grid" style="margin-top: 0;">
+        <div class="stat-card"><div class="stat-value" data-stat="rides">0</div><div class="stat-label">Ritten</div></div>
+        <div class="stat-card"><div class="stat-value" data-stat="km">0</div><div class="stat-label">Kilometers</div></div>
+        <div class="stat-card"><div class="stat-value" data-stat="hours">0</div><div class="stat-label">Uren</div></div>
+        <div class="stat-card"><div class="stat-value" data-stat="speed">0</div><div class="stat-label">Gem. snelheid</div></div>
+        <div class="stat-card"><div class="stat-value" data-stat="cafe">€0</div><div class="stat-label">Toogrekening</div></div>
+        <div class="stat-card"><div class="stat-value" data-stat="avgcafe">€0</div><div class="stat-label">Per rit</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section-alt" style="padding-top: 2rem;">
+    <div class="container">
+      <div class="section-head">
+        <h2>Geregistreerde ritten</h2>
+        <button type="button" class="btn btn-primary" id="btn-add-ride">+ Rit toevoegen</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Datum</th>
+              <th>Rit</th>
+              <th>Afstand</th>
+              <th>Duur</th>
+              <th>Snelheid</th>
+              <th>Toog</th>
+              <th>Renners</th>
+              <th>Foto's</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="rides-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================
+       Modal: rit toevoegen / bewerken
+       ============================================ -->
+  <div class="modal-backdrop" id="ride-modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal" id="form-card">
+      <div class="modal-header">
+        <h3 id="form-title">Rit toevoegen</h3>
+        <button type="button" class="modal-close" data-modal-close aria-label="Sluiten">×</button>
+      </div>
+
+      <form id="ride-form">
+        <div class="modal-body">
+          <div class="form-meta" id="form-meta" style="display:none;">
+            <span><strong>ID:</strong> <span id="form-id">—</span></span>
+            <span><strong>Aangemaakt:</strong> <span id="form-created">—</span></span>
+            <span style="opacity:.7;">↳ niet bewerkbaar (Supabase primary key)</span>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="r-date">Datum</label>
+              <input type="date" id="r-date" required />
+            </div>
+            <div class="form-group">
+              <label for="r-name">Naam van de rit</label>
+              <input type="text" id="r-name" placeholder="bv. Rondje Vlaamse Ardennen" required data-autofocus />
+            </div>
+            <div class="form-group">
+              <label for="r-distance">Afstand (km)</label>
+              <input type="number" id="r-distance" step="0.1" min="0" required />
+            </div>
+            <div class="form-group">
+              <label for="r-duration">Duur (minuten)</label>
+              <input type="number" id="r-duration" step="1" min="0" required />
+            </div>
+            <div class="form-group">
+              <label for="r-cafe">Toogrekening (€)</label>
+              <input type="number" id="r-cafe" step="0.5" min="0" value="0" />
+            </div>
+            <div class="form-group full">
+              <label>Wie reed er mee?</label>
+              <div id="r-participants" style="display:flex; gap:.5rem .9rem; flex-wrap:wrap; padding:.4rem 0;"></div>
+            </div>
+            <div class="form-group full">
+              <label for="r-photos">Foto's van de rit</label>
+              <input type="file" id="r-photos" accept="image/*" multiple />
+              <div class="photo-preview-grid" id="r-photo-preview"></div>
+            </div>
+            <div class="form-group full">
+              <label for="r-notes">Notities</label>
+              <textarea id="r-notes" placeholder="Sfeer, weer, anekdote, café..."></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-modal-close>Annuleren</button>
+          <button type="submit" class="btn btn-primary" id="form-submit">Rit opslaan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>De Bike Sletten — <a href="dashboard.html">stats bekijken</a></p>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      // ---------- State ----------
+      let editingId = null;
+      let stagedPhotos = []; // dataURL strings — current value of the form's photos field
+
+      const els = {
+        modal:       document.getElementById("ride-modal"),
+        card:        document.getElementById("form-card"),
+        title:       document.getElementById("form-title"),
+        meta:        document.getElementById("form-meta"),
+        metaId:      document.getElementById("form-id"),
+        metaCreated: document.getElementById("form-created"),
+        form:        document.getElementById("ride-form"),
+        submit:      document.getElementById("form-submit"),
+        date:        document.getElementById("r-date"),
+        name:        document.getElementById("r-name"),
+        distance:    document.getElementById("r-distance"),
+        duration:    document.getElementById("r-duration"),
+        cafe:        document.getElementById("r-cafe"),
+        participants:document.getElementById("r-participants"),
+        photos:      document.getElementById("r-photos"),
+        photoPrev:   document.getElementById("r-photo-preview"),
+        notes:       document.getElementById("r-notes"),
+        body:        document.getElementById("rides-body"),
+        addBtn:      document.getElementById("btn-add-ride"),
+      };
+
+      // ---------- Helpers ----------
+      function todayISO() { return new Date().toISOString().slice(0, 10); }
+
+      function renderParticipants(selectedIds = []) {
+        const members = Store.getMembers();
+        if (members.length === 0) {
+          els.participants.innerHTML = `<em style="color:var(--color-muted)">Nog geen leden — voeg er eerst toe op de <a href="leden.html">Leden</a>-pagina.</em>`;
+          return;
+        }
+        const sel = new Set(selectedIds);
+        els.participants.innerHTML = members.map(m => `
+          <label style="display:inline-flex; align-items:center; gap:.35rem; font-weight:500;">
+            <input type="checkbox" value="${m.id}" name="participants" ${sel.has(m.id) ? "checked" : ""} />
+            ${m.name}
+          </label>
+        `).join("");
+      }
+
+      function renderPhotoPreview() {
+        if (stagedPhotos.length === 0) {
+          els.photoPrev.innerHTML = `<span class="photo-empty">Geen foto's. Selecteer er een of meerdere via 'Bestand kiezen' hierboven.</span>`;
+          return;
+        }
+        els.photoPrev.innerHTML = stagedPhotos.map((src, i) => `
+          <div class="photo-preview" style="background-image:url('${src}')">
+            <button type="button" class="photo-remove" data-remove-photo="${i}" aria-label="Verwijder foto">×</button>
+          </div>
+        `).join("");
+        els.photoPrev.querySelectorAll("[data-remove-photo]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            stagedPhotos.splice(parseInt(btn.dataset.removePhoto, 10), 1);
+            renderPhotoPreview();
+          });
+        });
+      }
+
+      function resetForm() {
+        editingId = null;
+        stagedPhotos = [];
+        els.form.reset();
+        els.date.value = todayISO();
+        els.title.textContent = "Rit toevoegen";
+        els.meta.style.display = "none";
+        els.submit.textContent = "Rit opslaan";
+        renderParticipants([]);
+        renderPhotoPreview();
+      }
+
+      function openAdd() {
+        resetForm();
+        Modal.open(els.modal);
+      }
+
+      function startEdit(id) {
+        const r = Store.getRide(id);
+        if (!r) return;
+        editingId = r.id;
+        stagedPhotos = [...(r.photos || [])];
+        els.date.value = r.date || todayISO();
+        els.name.value = r.name || "";
+        els.distance.value = r.distance ?? "";
+        els.duration.value = r.durationMin ?? "";
+        els.cafe.value = r.cafe ?? 0;
+        els.notes.value = r.notes || "";
+        renderParticipants(r.participants || []);
+        renderPhotoPreview();
+
+        els.title.textContent = "Rit bewerken";
+        els.metaId.textContent = r.id;
+        els.metaCreated.textContent = r.createdAt ? fmt.date(r.createdAt) : "—";
+        els.meta.style.display = "flex";
+        els.submit.textContent = "Wijzigingen opslaan";
+
+        Modal.open(els.modal);
+      }
+
+      function renderStats() {
+        const t = Stats.totals();
+        const set = (k, v, opts={}) => {
+          const el = document.querySelector(`[data-stat="${k}"]`);
+          if (el) animateCount(el, v, opts);
+        };
+        set("rides", t.rides);
+        set("km", t.km, { decimals: 0 });
+        set("hours", t.hours, { decimals: 0 });
+        set("speed", t.avgSpeed, { decimals: 1, suffix: " km/u" });
+        set("cafe", t.cafe, { prefix: "€ ", decimals: 0 });
+        set("avgcafe", t.avgCafe, { prefix: "€ ", decimals: 1 });
+      }
+
+      function renderRides() {
+        const rides = [...Store.getRides()].sort((a,b) => (b.date||"").localeCompare(a.date||""));
+        const memberById = Object.fromEntries(Store.getMembers().map(m => [m.id, m.name]));
+
+        if (rides.length === 0) {
+          els.body.innerHTML = `<tr><td colspan="9" class="empty-state">Nog geen ritten. Voeg de eerste toe hierboven!</td></tr>`;
+          return;
+        }
+
+        els.body.innerHTML = rides.map(r => {
+          const speed = r.durationMin ? (r.distance / (r.durationMin / 60)) : 0;
+          const photos = r.photos || [];
+          const photoCells = photos.length === 0
+            ? `<span class="photo-empty">—</span>`
+            : `<div class="photo-strip">${photos.slice(0, 3).map((src, i) => `
+                <div class="photo-thumb" style="background-image:url('${src}')" data-ride="${r.id}" data-photo-idx="${i}"></div>
+              `).join("")}${photos.length > 3 ? `<small style="color:var(--color-muted); align-self:center;">+${photos.length - 3}</small>` : ""}</div>`;
+          return `
+            <tr>
+              <td>${fmt.date(r.date)}</td>
+              <td>
+                <strong>${r.name}</strong>
+                ${r.notes ? `<br><small style="color:var(--color-muted)">${r.notes}</small>` : ""}
+              </td>
+              <td class="num">${fmt.km(r.distance)}</td>
+              <td class="num">${fmt.duration(r.durationMin)}</td>
+              <td class="num">${fmt.speed(speed)}</td>
+              <td class="num">${fmt.euro(r.cafe)}</td>
+              <td>${(r.participants||[]).map(id => memberById[id]||"?").join(", ")}</td>
+              <td>${photoCells}</td>
+              <td>
+                <div class="row-actions">
+                  <button class="btn-icon" data-edit="${r.id}" title="Bewerken">✎</button>
+                  <button class="btn-icon danger" data-remove="${r.id}" title="Verwijderen">✕</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join("");
+
+        els.body.querySelectorAll("[data-photo-idx]").forEach(thumb => {
+          thumb.addEventListener("click", () => {
+            const ride = Store.getRide(thumb.dataset.ride);
+            if (ride && ride.photos) {
+              openLightbox(ride.photos, parseInt(thumb.dataset.photoIdx, 10));
+            }
+          });
+        });
+        els.body.querySelectorAll("[data-edit]").forEach(btn => {
+          btn.addEventListener("click", () => startEdit(btn.dataset.edit));
+        });
+        els.body.querySelectorAll("[data-remove]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            if (confirm("Deze rit verwijderen?")) {
+              Store.removeRide(btn.dataset.remove);
+              if (editingId === btn.dataset.remove) {
+                Modal.close(els.modal);
+                resetForm();
+              }
+              renderAll();
+              toast("Rit verwijderd", "success");
+            }
+          });
+        });
+      }
+
+      function renderAll() { renderStats(); renderRides(); }
+
+      // ---------- Events ----------
+      els.photos.addEventListener("change", async (e) => {
+        const files = Array.from(e.target.files || []);
+        if (files.length === 0) return;
+        toast(`${files.length} foto('s) verwerken...`);
+        try {
+          const dataURLs = await filesToDataURLs(files);
+          stagedPhotos.push(...dataURLs);
+          renderPhotoPreview();
+          toast(`${dataURLs.length} foto('s) toegevoegd`, "success");
+        } catch (err) {
+          toast("Foto's konden niet verwerkt worden");
+          console.error(err);
+        }
+        e.target.value = ""; // toelaten dezelfde files opnieuw te kiezen
+      });
+
+      els.addBtn.addEventListener("click", openAdd);
+
+      els.form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const participants = Array.from(document.querySelectorAll("input[name=participants]:checked")).map(i => i.value);
+        const payload = {
+          date:        els.date.value,
+          name:        els.name.value.trim(),
+          distance:    parseFloat(els.distance.value) || 0,
+          durationMin: parseInt(els.duration.value, 10) || 0,
+          cafe:        parseFloat(els.cafe.value) || 0,
+          participants,
+          photos:      [...stagedPhotos],
+          notes:       els.notes.value.trim(),
+        };
+        try {
+          if (editingId) {
+            Store.updateRide(editingId, payload);
+            toast("Wijzigingen opgeslagen!", "success");
+          } else {
+            Store.addRide(payload);
+            toast("Rit opgeslagen!", "success");
+          }
+          Modal.close(els.modal);
+          resetForm();
+          renderAll();
+        } catch (err) {
+          if (err && err.name === "QuotaExceededError") {
+            toast("Opslag vol — verwijder een rit of foto's");
+          } else {
+            toast("Opslaan mislukt");
+          }
+          console.error(err);
+        }
+      });
+
+      // ---------- Boot ----------
+      resetForm();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
