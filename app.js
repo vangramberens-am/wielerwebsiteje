@@ -5,7 +5,6 @@
 const STORAGE_KEYS = {
   members: "fietsclub.members.v1",
   rides:   "fietsclub.rides.v1",
-  seeded:  "fietsclub.seeded.v1",
 };
 
 /* ---------- Storage helpers ---------- */
@@ -102,54 +101,16 @@ const Store = {
   resetAll() {
     localStorage.removeItem(STORAGE_KEYS.members);
     localStorage.removeItem(STORAGE_KEYS.rides);
-    localStorage.removeItem(STORAGE_KEYS.seeded);
+    // ruim ook eventuele oude seed-vlag op
+    localStorage.removeItem("fietsclub.seeded.v1");
   },
 };
 
-/* ---------- Seed data (only once) ---------- */
-
-function seedIfEmpty() {
-  if (localStorage.getItem(STORAGE_KEYS.seeded)) return;
-
-  const now = new Date().toISOString();
-  const mk = (data) => ({ id: uid(), createdAt: now, photo: "", ...data });
-
-  const seedMembers = [
-    mk({ name: "Sam Vandecruys", role: "Voorzitter", category: "A",
-         bio: "Oprichter en hardste trapper van het peloton. Drinkt zijn pintjes met evenveel plezier." }),
-    mk({ name: "Piet De Maegd", role: "Penningmeester", category: "B",
-         bio: "Houdt zowel de kassa als de kilometerstand bij. Nooit te beroerd voor een tussensprint." }),
-    mk({ name: "Lukas Verhulst", role: "Materiaalmeester", category: "B",
-         bio: "Bij elke lekke band paraat. Sleutelt liever dan dat hij sneller fietst." }),
-    mk({ name: "Tom Janssens", role: "Wegkapitein", category: "A",
-         bio: "Kent elke koersweg in een straal van 100 km. Lacht je uit in de laatste klim." }),
-    mk({ name: "Marc Peeters", role: "Lid", category: "C",
-         bio: "Rijdt voor het plezier en blijft langer aan de toog dan op het zadel." }),
-    mk({ name: "Jonas Claes", role: "Lid", category: "B",
-         bio: "Jongste lid, oudste benen. Trekt de groep recht als het moet." }),
-  ];
-
-  const ids = seedMembers.map(m => m.id);
-  const today = new Date();
-  function dayOffset(n) {
-    const d = new Date(today); d.setDate(today.getDate() - n);
-    return d.toISOString().slice(0, 10);
-  }
-  const mkRide = (data) => ({ id: uid(), createdAt: now, photos: [], ...data });
-
-  const seedRides = [
-    mkRide({ date: dayOffset(2),  name: "Rondje Vlaamse Ardennen", distance: 92.4, durationMin: 195, cafe: 48,  participants: [ids[0], ids[1], ids[2], ids[3], ids[5]], notes: "Stevige wind op de Oude Kwaremont." }),
-    mkRide({ date: dayOffset(9),  name: "Heuvelrit Limburg",       distance: 78.1, durationMin: 168, cafe: 36,  participants: [ids[0], ids[2], ids[3], ids[4]], notes: "Mooi weer, eindigde met frietjes." }),
-    mkRide({ date: dayOffset(16), name: "Vlakke training",         distance: 64.8, durationMin: 130, cafe: 28,  participants: [ids[1], ids[2], ids[3], ids[5]], notes: "Tempo-rit met kop-en-staart." }),
-    mkRide({ date: dayOffset(23), name: "Kustrit Oostende",        distance: 110.5, durationMin: 245, cafe: 62, participants: [ids[0], ids[1], ids[3], ids[4], ids[5]], notes: "Wind in de rug heen, in het gezicht terug." }),
-    mkRide({ date: dayOffset(30), name: "Korte herstelrit",        distance: 42.0, durationMin: 95,  cafe: 22,  participants: [ids[0], ids[2], ids[5]], notes: "Café Den Hoek bezocht." }),
-    mkRide({ date: dayOffset(37), name: "Toer van de Voerstreek",  distance: 105.3, durationMin: 240, cafe: 55, participants: [ids[0], ids[1], ids[2], ids[3], ids[4], ids[5]], notes: "Volledig peloton present." }),
-  ];
-
-  Store.saveMembers(seedMembers);
-  Store.saveRides(seedRides);
-  localStorage.setItem(STORAGE_KEYS.seeded, "1");
-}
+/* ---------- Seed data ----------
+ * Geen mockup-data meer. Site start leeg en wordt gevuld
+ * door de gebruiker via de "+ Lid toevoegen" en
+ * "+ Rit toevoegen" knoppen.
+ */
 
 /* ---------- Stats helpers ---------- */
 
@@ -412,6 +373,5 @@ function animateCount(el, end, opts = {}) {
 /* ---------- Bootstrap ---------- */
 
 document.addEventListener("DOMContentLoaded", () => {
-  seedIfEmpty();
   initNav();
 });
